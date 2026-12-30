@@ -98,14 +98,21 @@ class SentimentAnalyzer(GraphComponent, EntityExtractorMixin):
             try:
                 
                 sid = SentimentIntensityAnalyzer()
+                # hotel complaint words that vader does not know
+                sid.lexicon.update({"slow": -1.5, "limited": -1.5, "loud": -1.5, "noisy": -1.5})
                 txt = message.get(TEXT)
                 res = sid.polarity_scores(txt)
 
                 # vader returns four polarity scores: positive, negative, neutral and compound
-                # we will remove compound polarity for the sake of simplicity
-                res.pop("compound")
+                # we use compound, the overall score from -1 (negative) to +1 (positive)
+                compound = res["compound"]
 
-                key, value = max(res.items(), key=lambda x: x[1])
+                if compound >= 0.25:
+                    key, value = "pos", compound
+                elif compound <= -0.25:
+                    key, value = "neg", abs(compound)
+                else:
+                    key, value = "neu", 1 - abs(compound)
 
                 entities = [
                 {
